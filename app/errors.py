@@ -29,4 +29,4 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def bad_body(request: Request, exc: RequestValidationError):
         # FastAPI would answer 422. The brief asks for 400 on bad input.
-        return JSONResponse(status_code=400, content={"error": "Request body must be JSON with email and password"})
+        return JSONResponse(status_code=400, content={"error": "Request body must be valid JSON"})

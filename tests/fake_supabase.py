@@ -84,6 +84,14 @@ class FakeAuth:
         session = self.server.issue_session(credentials["email"])
         return AuthResponse(user=record["user"], session=session)
 
+    def refresh_session(self, refresh_token: str | None = None) -> AuthResponse:
+        self.server.check_up()
+        email = self.server.refresh_tokens.pop(refresh_token or "", None)  # each refresh token works once
+        if email is None:
+            raise AuthApiError("Invalid Refresh Token: Refresh Token Not Found", 400, "refresh_token_not_found")
+        session = self.server.issue_session(email)
+        return AuthResponse(user=session.user, session=session)
+
     def get_user(self, jwt: str | None = None) -> UserResponse | None:
         self.server.check_up()
         email = self.server.tokens.get(jwt or "")

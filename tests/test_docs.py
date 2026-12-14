@@ -1,5 +1,5 @@
-LOCKED = {("/protected/profile", "get"), ("/protected/dashboard", "get"), ("/auth/logout", "post")}
-OPEN = {("/auth/signup", "post"), ("/auth/login", "post"), ("/public/info", "get")}
+LOCKED = {("/protected/profile", "get"), ("/protected/dashboard", "get"), ("/protected/admin", "get"), ("/auth/logout", "post")}
+OPEN = {("/auth/signup", "post"), ("/auth/login", "post"), ("/auth/refresh", "post"), ("/public/info", "get")}
 
 
 def test_swagger_has_a_bearer_jwt_scheme(client):

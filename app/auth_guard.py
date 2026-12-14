@@ -69,3 +69,14 @@ def require_user(
     if token is None:
         raise ApiError(401, TOKEN_REQUIRED, headers=CHALLENGE)
     return verify_token(request, token)
+
+
+def require_admin(user: CurrentUser = Depends(require_user)) -> CurrentUser:
+    """401 means "I don't know you". 403 means "I know you, and no".
+
+    The role is read from app_metadata, which only the project owner can change.
+    user_metadata is never used for this, because users can edit their own.
+    """
+    if user.app_metadata.get("role") != "admin":
+        raise ApiError(403, "Admins only")
+    return user

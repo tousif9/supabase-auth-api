@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends
 
-from app.auth_guard import CurrentUser, require_user
-from app.docs import UNAUTHORIZED, UNAVAILABLE
+from app.auth_guard import CurrentUser, require_admin, require_user
+from app.docs import UNAUTHORIZED, UNAVAILABLE, error
 
 router = APIRouter(prefix="/protected", tags=["Protected"], responses={401: UNAUTHORIZED, 503: UNAVAILABLE})
 
@@ -16,3 +16,12 @@ def profile(user: CurrentUser = Depends(require_user)):
 @router.get("/dashboard", summary="A second protected route that reuses the same guard")
 def dashboard(user: CurrentUser = Depends(require_user)):
     return {"message": f"Welcome to your dashboard, {user.email}", "user_id": user.id}
+
+
+@router.get(
+    "/admin",
+    summary="Admin-only route: 403 for a logged-in user who is not an admin",
+    responses={403: error("Logged in, but not an admin", "Admins only")},
+)
+def admin(user: CurrentUser = Depends(require_admin)):
+    return {"message": f"Hello admin {user.email}"}

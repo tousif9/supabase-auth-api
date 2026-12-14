@@ -15,3 +15,7 @@ class Credentials(BaseModel):
         if not email or not password.strip():
             return None
         return email, password
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str | None = Field(default=None, examples=["paste-the-refresh_token-from-login"])

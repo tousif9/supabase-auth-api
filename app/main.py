@@ -8,13 +8,18 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.docs import use_custom_openapi
 from app.errors import register_error_handlers
+from app.rate_limit import LoginLimiter
 from app.routes import auth, protected, public
 from app.supabase_client import SupabaseFactory, check_connection, make_factory
 
 logger = logging.getLogger("uvicorn.error")
 
 
-def create_app(supabase_factory: SupabaseFactory | None = None, check_supabase: bool = True) -> FastAPI:
+def create_app(
+    supabase_factory: SupabaseFactory | None = None,
+    check_supabase: bool = True,
+    login_limiter: LoginLimiter | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if supabase_factory is not None:
@@ -40,6 +45,7 @@ def create_app(supabase_factory: SupabaseFactory | None = None, check_supabase: 
         version="1.0.0",
         lifespan=lifespan,
     )
+    app.state.login_limiter = login_limiter or LoginLimiter()
     register_error_handlers(app)
     app.include_router(auth.router)
     app.include_router(public.router)
