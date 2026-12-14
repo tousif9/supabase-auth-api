@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.auth_guard import CurrentUser, require_user
-from app.docs import MISSING_INPUT, UNAUTHORIZED, UNAVAILABLE, error
+from app.docs import LOGIN_OK, MISSING_INPUT, REFRESH_OK, SIGNUP_OK, UNAUTHORIZED, UNAVAILABLE, error
 from app.errors import SERVICE_UNAVAILABLE, ApiError, is_service_unavailable
 from app.schemas import Credentials, RefreshRequest
 
@@ -20,7 +20,7 @@ def supabase(request: Request):
     "/signup",
     status_code=status.HTTP_201_CREATED,
     summary="Create a new user account",
-    responses={400: error("Missing input, or rejected by Supabase (e.g. already registered)", "User already registered"), 503: UNAVAILABLE},
+    responses={201: SIGNUP_OK, 400: error("Missing input, or rejected by Supabase (e.g. already registered)", "User already registered"), 503: UNAVAILABLE},
 )
 def signup(body: Credentials, request: Request):
     values = body.cleaned()
@@ -41,6 +41,7 @@ def signup(body: Credentials, request: Request):
     "/login",
     summary="Log in and receive an access token (JWT)",
     responses={
+        200: LOGIN_OK,
         400: MISSING_INPUT,
         401: error("Wrong email or password", "Invalid login credentials"),
         429: error("Too many failed attempts for this email", "Too many failed login attempts. Try again in 15 minutes."),
@@ -84,6 +85,7 @@ def login(body: Credentials, request: Request):
     "/refresh",
     summary="Swap a refresh token for a new access token",
     responses={
+        200: REFRESH_OK,
         400: error("No refresh token sent", "refresh_token is required"),
         401: error("Refresh token is invalid, used or revoked", "Invalid or expired refresh token"),
         503: UNAVAILABLE,

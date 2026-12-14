@@ -134,7 +134,7 @@ tests/
 python -m pytest -q
 ```
 
-59 tests cover every route and status code, the Bearer header parsing edge cases (`Bearer` with no token, a token with no `Bearer`, the wrong scheme, extra parts), the guard on every protected route, logout, the extras below, and the Swagger security setup. They run against [`tests/fake_supabase.py`](tests/fake_supabase.py), which returns the SDK's real `User` and `Session` types and raises its real error classes. That way the tests are fast and need no Supabase project. The live checks against a real project are the curl and Swagger steps above.
+60 tests cover every route and status code, the Bearer header parsing edge cases (`Bearer` with no token, a token with no `Bearer`, the wrong scheme, extra parts), the guard on every protected route, logout, the extras below, and the Swagger security setup. They run against [`tests/fake_supabase.py`](tests/fake_supabase.py), which returns the SDK's real `User` and `Session` types and raises its real error classes. That way the tests are fast and need no Supabase project. The live checks against a real project are the curl and Swagger steps above.
 
 ## Extras
 

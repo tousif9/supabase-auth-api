@@ -24,3 +24,13 @@ def test_docs_never_promise_a_422(client):
 
 def test_docs_page_is_served(client):
     assert client.get("/docs").status_code == 200
+
+
+def test_every_success_response_has_a_real_example(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    for path, methods in paths.items():
+        for method, operation in methods.items():
+            code = "204" if path == "/auth/logout" else ("201" if path == "/auth/signup" else "200")
+            response = operation["responses"][code]
+            if code != "204":
+                assert "example" in response["content"]["application/json"], f"{method} {path}"
