@@ -1,6 +1,8 @@
 """Sign up and log in. Supabase stores and hashes passwords; this code never does."""
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
+
+from app.auth_guard import CurrentUser, require_user
 
 from app.errors import SERVICE_UNAVAILABLE, ApiError, is_service_unavailable
 from app.schemas import Credentials
@@ -51,3 +53,17 @@ def login(body: Credentials, request: Request):
         "expires_in": session.expires_in,
         "user": {"id": result.user.id, "email": result.user.email},
     }
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="End the current session")
+def logout(request: Request, user: CurrentUser = Depends(require_user)):
+    try:
+        # The server has no stored session, so it signs out the session that belongs to
+        # this token. Supabase revokes its refresh token. This call only needs the user's
+        # own token, not the service_role key.
+        supabase(request).auth.admin.sign_out(user.token, "local")
+    except Exception as exc:
+        if is_service_unavailable(exc):
+            raise ApiError(503, SERVICE_UNAVAILABLE)
+        raise ApiError(401, "Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

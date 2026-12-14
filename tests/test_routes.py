@@ -1,6 +1,6 @@
 import pytest
 
-from app.routes.protected import extract_bearer_token
+from app.auth_guard import extract_bearer_token
 
 
 def test_public_info_needs_no_token(client):
