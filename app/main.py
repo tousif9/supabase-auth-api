@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import get_settings
+from app.docs import use_custom_openapi
 from app.errors import register_error_handlers
 from app.routes import auth, protected, public
 from app.supabase_client import SupabaseFactory, check_connection, make_factory
@@ -43,6 +44,7 @@ def create_app(supabase_factory: SupabaseFactory | None = None, check_supabase: 
     app.include_router(auth.router)
     app.include_router(public.router)
     app.include_router(protected.router)
+    use_custom_openapi(app)
     return app
 
 

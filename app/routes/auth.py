@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.auth_guard import CurrentUser, require_user
+from app.docs import MISSING_INPUT, UNAUTHORIZED, UNAVAILABLE, error
 
 from app.errors import SERVICE_UNAVAILABLE, ApiError, is_service_unavailable
 from app.schemas import Credentials
@@ -16,7 +17,12 @@ def supabase(request: Request):
     return request.app.state.supabase_factory()
 
 
-@router.post("/signup", status_code=status.HTTP_201_CREATED, summary="Create a new user account")
+@router.post(
+    "/signup",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new user account",
+    responses={400: error("Missing input, or rejected by Supabase (e.g. already registered)", "User already registered"), 503: UNAVAILABLE},
+)
 def signup(body: Credentials, request: Request):
     values = body.cleaned()
     if values is None:
@@ -32,7 +38,11 @@ def signup(body: Credentials, request: Request):
     return {"user": result.user.model_dump(mode="json")}
 
 
-@router.post("/login", summary="Log in and receive an access token (JWT)")
+@router.post(
+    "/login",
+    summary="Log in and receive an access token (JWT)",
+    responses={400: MISSING_INPUT, 401: error("Wrong email or password", "Invalid login credentials"), 503: UNAVAILABLE},
+)
 def login(body: Credentials, request: Request):
     values = body.cleaned()
     if values is None:
@@ -55,7 +65,12 @@ def login(body: Credentials, request: Request):
     }
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="End the current session")
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="End the current session",
+    responses={401: UNAUTHORIZED, 503: UNAVAILABLE},
+)
 def logout(request: Request, user: CurrentUser = Depends(require_user)):
     try:
         # The server has no stored session, so it signs out the session that belongs to

@@ -1,6 +1,8 @@
 import pytest
 
-from app.auth_guard import extract_bearer_token
+from fastapi.security import HTTPAuthorizationCredentials
+
+from app.auth_guard import token_from
 
 
 def test_public_info_needs_no_token(client):
@@ -26,15 +28,20 @@ def test_profile_without_a_proper_bearer_token_returns_401(client, header):
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-@pytest.mark.parametrize("header,expected", [
-    ("Bearer abc", "abc"),
-    ("bearer abc", "abc"),
-    ("  Bearer   abc  ", "abc"),
-    ("abc", None),
-    (None, None),
+@pytest.mark.parametrize("scheme,value,expected", [
+    ("Bearer", "abc", "abc"),
+    ("bearer", "abc", "abc"),
+    ("Bearer", "  abc  ", "abc"),
+    ("Bearer", "", None),
+    ("Bearer", "one two", None),
+    ("Basic", "abc", None),
 ])
-def test_extract_bearer_token(header, expected):
-    assert extract_bearer_token(header) == expected
+def test_token_from(scheme, value, expected):
+    assert token_from(HTTPAuthorizationCredentials(scheme=scheme, credentials=value)) == expected
+
+
+def test_token_from_none():
+    assert token_from(None) is None
 
 
 def test_profile_with_a_valid_token_returns_200_and_safe_user_data(client, token):

@@ -8,13 +8,22 @@ wrong, the request is stopped here with a 401 and the route body never runs.
 from dataclasses import dataclass
 from datetime import datetime
 
-from fastapi import Header, Request
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.errors import SERVICE_UNAVAILABLE, ApiError, is_service_unavailable
 
 TOKEN_REQUIRED = "Access token required"
 INVALID_TOKEN = "Invalid or expired token"
 CHALLENGE = {"WWW-Authenticate": "Bearer"}
+
+# Registers the "Authorize" padlock in Swagger UI. auto_error=False so a missing or
+# malformed header reaches our own 401 message instead of FastAPI's default 403.
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    bearerFormat="JWT",
+    description="Paste the access_token from POST /auth/login (without the word Bearer).",
+)
 
 
 @dataclass(frozen=True)
@@ -26,14 +35,14 @@ class CurrentUser:
     token: str  # kept so /auth/logout can end this exact session
 
 
-def extract_bearer_token(authorization: str | None) -> str | None:
-    """Return the token from 'Bearer <token>', or None if the header is missing or malformed."""
-    if not authorization:
+def token_from(credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    """Return the token from a parsed 'Bearer <token>' header, or None if it is missing or malformed."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
         return None
-    parts = authorization.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
+    token = credentials.credentials.strip()
+    if not token or " " in token:
         return None
-    return parts[1]
+    return token
 
 
 def verify_token(request: Request, token: str) -> CurrentUser:
@@ -52,8 +61,11 @@ def verify_token(request: Request, token: str) -> CurrentUser:
     )
 
 
-def require_user(request: Request, authorization: str | None = Header(default=None)) -> CurrentUser:
-    token = extract_bearer_token(authorization)
+def require_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> CurrentUser:
+    token = token_from(credentials)
     if token is None:
         raise ApiError(401, TOKEN_REQUIRED, headers=CHALLENGE)
     return verify_token(request, token)

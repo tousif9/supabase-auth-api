@@ -3,8 +3,9 @@
 from fastapi import APIRouter, Depends
 
 from app.auth_guard import CurrentUser, require_user
+from app.docs import UNAUTHORIZED, UNAVAILABLE
 
-router = APIRouter(prefix="/protected", tags=["Protected"])
+router = APIRouter(prefix="/protected", tags=["Protected"], responses={401: UNAUTHORIZED, 503: UNAVAILABLE})
 
 
 @router.get("/profile", summary="Read private user profile data")
